@@ -1,1 +1,45 @@
-<!-- CONTENT_REDACTED_FOR_PLAN -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c100e">
+  <title>Narwhal Academy — Guest Edition</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230c100e%27/%3E%3Cpath d=%27M10 37Q25 14 48 29L58 12%27 fill=%27none%27 stroke=%27%234ee6a8%27 stroke-width=%274%27/%3E%3C/svg%3E">
+  <style>html,body{margin:0;min-height:100%;background:#0c100e;color:#edf4ef;font:16px/1.6 system-ui,sans-serif}main{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}div{max-width:480px}strong{display:block;font-size:24px;margin-bottom:12px}p{color:#b8c5bd}a{color:#4ee6a8}button{min-height:48px;padding:12px 20px;border:0;border-radius:6px;background:#4ee6a8;color:#0c100e;font-weight:700}</style>
+</head>
+<body><main><div id="status"><strong>Narwhal Academy</strong><p>Preparing your guest course…</p></div></main>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  try {
+    if (!('DecompressionStream' in window)) throw new Error('This browser does not support compact course loading. Please use a current version of Chrome, Edge, Safari, or Firefox.');
+    const response = await fetch('./site.txt');
+    if (!response.ok) throw new Error('The course package could not be loaded (' + response.status + ').');
+    const encoded = (await response.text()).replace(/\s/g, '');
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const html = await new Response(stream).text();
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const modules = [...parsed.querySelectorAll('script[type="module"]')].map(script => {
+      const content = script.textContent;
+      script.remove();
+      return content;
+    });
+    document.open();
+    document.write('<!doctype html>' + parsed.documentElement.outerHTML);
+    document.close();
+    for (const content of modules) {
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/javascript' }));
+      await import(url);
+      URL.revokeObjectURL(url);
+    }
+  } catch (error) {
+    status.innerHTML = '<strong>Narwhal Academy</strong><p></p><button type="button">Try again</button>';
+    status.querySelector('p').textContent = error instanceof Error ? error.message : 'The course could not be loaded.';
+    status.querySelector('button').addEventListener('click', () => location.reload());
+  }
+})();
+</script></body></html>
